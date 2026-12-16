@@ -1,0 +1,104 @@
+# asmgate settings. Every line here shows the built-in default; delete what you do not change.
+# Location: <home>/config.toml (home is ~/asmgate-work unless $ASMGATE_HOME is set), or $ASMGATE_CONFIG.
+
+[paths]
+home = "~/asmgate-work"       # runs, species profiles, state and logs live here
+
+[tools]
+runner = "native"             # "native" or "docker"
+# Conda environment(s) that hold shovill, prokka and mlst. install.sh fills this in.
+env_prefix = []               # e.g. ["~/miniforge3/envs/asmgate-tools"]
+cpus = 0                      # 0 = all cores but one
+ram_gb = 0                    # 0 = half of system memory (min 4, max 32), given to shovill --ram
+atb = "atb"                   # AllTheBacteria CLI, used to build species profiles
+atb_data_dir = ""             # empty = atb's own default
+
+[tools.docker]                # used only when runner = "docker"
+binary = "docker"
+platform = "linux/amd64"
+shovill = "staphb/shovill:1.4.2"
+prokka = "staphb/prokka:1.15.6"
+mlst = "staphb/mlst:2.35.0"
+
+[assemble]
+assembler = "spades"          # spades | skesa | megahit
+depth = 150                   # shovill subsamples deeper read sets to this
+extra_args = []
+
+[annotate]
+kingdom = "Bacteria"
+extra_args = []
+
+[server]
+max_wait_s = 3600             # a tool call waits this long before handing back a job id
+hints = true                  # add a "next" line to each tool result
+
+[qc]
+infer_species_with_mlst = true
+min_profile_genomes = 30      # profiles built on fewer genomes are ignored
+checkm2 = "off"               # "on" needs the checkm2 program and its database
+checkm2_db = ""
+
+[llm]
+provider = "ollama"           # "ollama" | "openai" (any OpenAI-compatible server)
+base_url = "http://localhost:11434"   # openai-compatible servers: e.g. "http://localhost:8080/v1"
+model = "qwen3.5:9b"          # 8 GB machines: "qwen3.5:4b"; 32 GB and up: "qwen3.5:27b"
+num_ctx = 16384               # Ollama's own default (4096) is too small for tool use
+temperature = 0.0
+seed = 0
+timeout_s = 900
+think = false                 # keep off: faster, and the probability readout needs it off
+api_key_env = ""
+keep_alive = "10m"
+
+[gate]
+mode = "rules_then_model"     # rules_then_model | rules_only | model_only
+backend = "llm_logprobs"      # llm_logprobs | llm_direct | logreg | laya | jev | openjev_nli | review
+model = ""                    # empty = llm.model; a smaller model is fine here, e.g. "qwen3.5:4b"
+proceed_threshold = 0.80      # P(fit to annotate) at or above this -> proceed
+stop_threshold = 0.20         # at or below this -> stop; in between -> review by a person
+symmetrize = true             # ask twice with the options swapped and average the answers
+state_style = "worded"        # "worded" (comparisons done in code) | "raw" (numbers only)
+min_option_mass = 0.5
+
+[gate.rules]
+min_length = 100000           # AllTheBacteria high-quality criteria
+max_length = 15000000
+max_contigs = 2000
+min_n50 = 2000
+min_completeness = 90.0       # used only when CheckM2 was run
+max_contamination = 5.0
+length_ratio_stop = [0.5, 1.5]   # total length / species median outside this -> stop
+gc_diff_stop = 5.0               # percentage points from the species median -> stop
+clear_length_pct = [1.0, 99.0]   # inside these percentiles of the species = "typical"
+clear_contigs_max_pct = 95.0
+clear_n50_min_pct = 5.0
+clear_gc_pct = [1.0, 99.0]
+clear_max_low_cov_fraction = 0.01    # share of the assembly in contigs under half the typical coverage
+size_vs_reads_ratio = [0.7, 1.4]  # assembly length / genome size Shovill estimated from the reads
+
+[agent]
+max_steps = 14
+max_tokens = 1024             # cap on what the model may write in one turn
+use_skill = true
+unload_model_during_heavy_tools = "auto"   # auto (under 24 GB memory) | always | never
+atb_mcp = "auto"              # connect the AllTheBacteria MCP server when `atb` is installed
+atb_tools = ["atb_mlst", "atb_info"]
+
+[jev]                         # hosted; sends the QC summary (no sequence data) off this machine
+base_url = "https://api.typesafe.ai/v1"    # or a gateway, e.g. "https://openrouter.ai/api/v1"
+model = "jev-1.13.0"                       # OpenRouter: "typesafe/jev-1.13"
+api_key_env = "JEV_API_KEY"
+noul_criteria = "auto"
+timeout_s = 60
+
+[laya]
+model = "convaiinnovations/laya"   # or the folder written by laya-train
+subfolder = ""
+device = ""
+question = "noul"             # "choice" for a checkpoint fine-tuned with `asmgate bench export-laya`
+
+[openjev]
+model = "AlexWortega/openjev"
+subfolder = ""                # the checkpoint folder to use, from the model card
+device = ""

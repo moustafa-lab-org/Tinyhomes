@@ -1,0 +1,17 @@
+# The tools environment, for people who prefer `conda env create` to ./install.sh.
+#
+#   Linux / WSL / Intel Mac:   conda env create -f environment.yml
+#   Apple Silicon Mac:         CONDA_SUBDIR=osx-64 conda env create -f environment.yml
+#                              (Prokka's tbl2asn helper has no native arm64 build on bioconda,
+#                               so the environment runs under Rosetta 2)
+#   then:                      conda activate asmgate && pip install -e .
+name: asmgate
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11        # Shovill needs Python below 3.12; asmgate needs 3.11 or newer
+  - pip
+  - shovill>=1.1
+  - prokka>=1.14.6
+  - mlst>=2.23

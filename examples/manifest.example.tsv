@@ -1,0 +1,4 @@
+sample_id	r1	r2	species	expect
+sa_clean	/data/reads/sa_clean_R1.fastq.gz	/data/reads/sa_clean_R2.fastq.gz	Staphylococcus aureus	proceed
+sa_contam	/data/reads/sa_contam_R1.fastq.gz	/data/reads/sa_contam_R2.fastq.gz	Staphylococcus aureus	stop
+unknown1	/data/reads/unknown_R1.fastq.gz	/data/reads/unknown_R2.fastq.gz		
